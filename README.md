@@ -6,7 +6,34 @@ no CRM, com que segurança (Sim / Parcial / Não) e por quê.
 
 ## Como rodar
 
-_(em construção)_
+Requisito: Python 3.11+ (testado no 3.13). A conciliação usa só a biblioteca padrão.
+
+```bash
+python3 -m conciliacao        # ou: make run
+```
+
+Lê os arquivos de `dados/` e grava em `saida/`:
+
+| Arquivo | Conteúdo |
+|---|---|
+| `saida/conciliacao.csv` | uma linha por crédito: origem, data, descrição, valor, moeda, classificação, ID do CRM, motivo |
+| `saida/crm_sem_recebimento.csv` | registros do CRM que nenhum crédito usou |
+| `saida/alertas.csv` | alertas com gravidade (atenção / informativo) |
+
+Os CSVs usam `;` e UTF-8 com BOM, para abrir direto no Excel em português.
+
+Para outro mês, basta indicar os arquivos:
+
+```bash
+python3 -m conciliacao --itau itau_nov.csv --chase chase_nov.csv --crm crm_nov.csv --saida saida_nov
+```
+
+Testes (o pytest é a única dependência, só para testes):
+
+```bash
+make setup    # cria .venv e instala o pytest
+make test
+```
 
 ## Decisões tomadas
 

@@ -5,8 +5,5 @@ __pycache__/
 .venv/
 venv/
 
-# Saídas geradas pelo programa
-saida/
-
 # Sistema
 .DS_Store

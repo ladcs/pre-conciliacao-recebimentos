@@ -1,0 +1,9 @@
+﻿ID do Registro;Nome do Financeiro;Número da Oportunidade;Pagador;Data de Recebimento;Valor Recebido;Moeda;Tipo de Pagamento;Banco
+F004;Recebimento - Carla Mendes Souza;OP-10233;Carla Mendes Souza;28/09/2026;15.000,00;BRL;PIX;Itaú
+F009;Recebimento - Paulo Mendes;OP-10280;Paulo Mendes;20/10/2026;3.500,00;BRL;Depósito;Itaú
+F010;Recebimento - Ana Torres;OP-10281;Ana Torres;20/10/2026;3.500,00;BRL;Depósito;Itaú
+F012;Recebimento - Helena Duarte;OP-10290;Helena Duarte;25/10/2026;2.250,00;BRL;PIX;Itaú
+F014;Recebimento - Marcos Vieira;OP-10295;Marcos Vieira;30/10/2026;4.400,00;EUR;PIX;Itaú
+F017;Recebimento - Andes Travel;OP-10310;Andes Travel LLC;20/10/2026;5.000,00;USD;Wire;Chase
+F018;Recebimento - Andes Travel;OP-10310;Andes Travel LLC;20/10/2026;5.000,00;USD;Wire;Chase
+F019;Recebimento - Emily Davis;OP-10315;Emily Davis;25/10/2026;3.200,00;USD;Wire;Chase

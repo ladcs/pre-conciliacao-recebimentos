@@ -1,0 +1,11 @@
+﻿gravidade;tipo;origem;referência;descrição;valor;motivo
+atenção;registro duplicado no CRM;CRM;F018;Andes Travel LLC;5.000,00;idêntico a F017 em todas as colunas, exceto o ID
+atenção;moeda divergente entre CRM e banco;CRM;F014;Marcos Vieira;4.400,00;"registro em EUR, mas a conta Itaú é em BRL; não há conversão de câmbio; crédito do mesmo pagador sem conciliação (linha 18)"
+atenção;crédito de pagador cujo único registro é REPASSE;Itaú;10;PIX RECEBIDO BEATRIZ ROCHA;7.200,00;"o único registro do pagador no CRM (F008) é REPASSE; confirmar se o crédito é recebimento de cliente ou se falta registro no CRM"
+atenção;estorno;Itaú;14;ESTORNO TED GUSTAVO R PEREIRA;-9.100,00;"estorno; anula o crédito da linha 12 (21/10/2026)"
+atenção;estorno;Itaú;12;TED GUSTAVO R PEREIRA OP-10288;9.100,00;crédito anulado pelo estorno da linha 14 (23/10/2026)
+informativo;descarte de rotina;Itaú;2;SALDO ANTERIOR;;linha de saldo (sem valor)
+informativo;descarte de rotina;Itaú;4;TARIFA PACOTE SERVICOS;-89,90;débito/tarifa (valor negativo)
+informativo;descarte de rotina;Itaú;19;SALDO DO DIA;;linha de saldo (sem valor)
+informativo;descarte de rotina;Chase;6;MONTHLY SERVICE FEE;-15,00;débito/tarifa (valor negativo)
+informativo;descarte de rotina;CRM;F008;Beatriz Rocha;7.200,00;REPASSE no nome do financeiro: não é recebimento de cliente
