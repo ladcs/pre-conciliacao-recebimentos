@@ -194,6 +194,52 @@ em passadas por força da evidência: primeiro os que casam por oportunidade, de
 por nome, por fim os demais. Uma atribuição ótima global (algoritmo húngaro, O(n³))
 resolveria o caso geral, mas seria desproporcional aqui.
 
+### Classificação
+
+| Classificação | Quando |
+|---|---|
+| **Sim** | Um registro venceu com evidência forte (oportunidade ou nome) e nenhum outro candidato compatível tem evidência tão forte quanto a dele. |
+| **Parcial** | Venceu com evidência fraca (só valor/tipo/data); ou outro candidato tem evidência tão forte; ou empate total; ou split/parcelamento. |
+| **Não** | Nenhum registro compatível. O motivo cita o registro mais parecido (mesmo nome ou mesmo valor) e por que ele não serve. |
+
+**Concorrente mais fraco não impede o "Sim".** O enunciado diz que "Sim" exige que
+nenhum outro registro compatível concorra. Interpretamos que só concorre quem tem
+evidência tão forte quanto o escolhido: se a oportunidade ou o nome já resolveram a
+dúvida, o outro registro não disputa de fato. O motivo cita o candidato mais fraco,
+para transparência.
+
+**Empate total:** nenhum registro é marcado e a coluna de ID fica vazia; os candidatos
+aparecem no motivo, para o financeiro decidir.
+
+### Somas: split e parcelamento (sempre Parcial)
+
+Usam a mesma tolerância de 1% para baixo, aplicada sobre o total:
+
+- **Split** (1 crédito = 2 registros do mesmo cliente):
+  `soma dos registros × 0,99 ≤ crédito ≤ soma dos registros`.
+- **Parcelamento** (2 créditos = 1 registro): `registro × 0,99 ≤ soma dos créditos ≤ registro`.
+  Exige o nome do pagador nos **dois** créditos (o enunciado não pede, mas sem isso
+  dois pagamentos de pessoas diferentes poderiam somar o valor de um registro por
+  coincidência). Os dois créditos precisam ser do mesmo mês do registro.
+
+Os pares são achados ordenando o grupo por valor e buscando o complemento por busca
+binária (O(k log k)), dentro do grupo de um cliente num mês.
+
+### Ordem das passadas
+
+1. casamento simples com oportunidade;
+2. casamento simples com nome;
+3. somas (split e parcelamento);
+4. casamento simples sem evidência forte.
+
+**Valor exato antes de soma:** se um crédito de 6.000 tem um registro de 6.000 e
+também dois de 3.000 do mesmo cliente, o valor exato é a explicação mais provável
+(as somas são sempre Parcial pelo próprio enunciado). É também a prática comum de
+conciliação: um para um primeiro, somas só com o que sobrou.
+
+**Somas antes dos casamentos fracos:** um depósito de 3.000 sem nome não pode "roubar"
+um dos registros de 3.000 do split do Lucas só pelo valor.
+
 ## O que faria diferente com mais tempo / em produção
 
 _(em construção)_

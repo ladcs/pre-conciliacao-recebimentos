@@ -40,6 +40,16 @@ def tokens(text: str) -> list[str]:
     return normalize_text(text).split()
 
 
+def format_money(value: Decimal) -> str:
+    """Decimal('29750.00') -> '29.750,00' (formato brasileiro, para os motivos)."""
+    return f"{value:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def format_percent(value: Decimal) -> str:
+    """Decimal('0.8333') -> '0,83%'."""
+    return f"{value:.2f}".replace(".", ",") + "%"
+
+
 # ------------------------------------------------------------- oportunidade
 
 # Formatos vistos: OP10245, OP-10245, REF 10252, REF OP10301.
@@ -69,6 +79,11 @@ _IGNORED_NAME_WORDS = {
 }
 
 
+def name_words(text: str) -> list[str]:
+    """Palavras que identificam a pessoa/empresa (sem ligação nem sufixo de empresa)."""
+    return [w for w in tokens(text) if w not in _IGNORED_NAME_WORDS]
+
+
 def name_matches(payer: str, description: str) -> bool:
     """O pagador do CRM aparece na descrição do extrato?
 
@@ -90,7 +105,7 @@ def name_matches(payer: str, description: str) -> bool:
     com outro trecho da descrição (ex.: banco intermediário "VIA BANK OF AMERICA")
     bateria. Refinamento possível: no Chase, comparar só o trecho após "ORG:".
     """
-    payer_words = [w for w in tokens(payer) if w not in _IGNORED_NAME_WORDS]
+    payer_words = name_words(payer)
     if not payer_words:
         return False
     description_words = tokens(description)
@@ -186,10 +201,11 @@ def check_compatibility(tx: BankTransaction, record: CrmRecord) -> str | None:
     if (tx.date.year, tx.date.month) != (record.date.year, record.date.month):
         return f"recebimento no CRM em outro mês ({record.date:%m/%Y})"
     if tx.amount > record.amount:
-        return f"valor do extrato acima do CRM ({tx.amount} x {record.amount})"
+        return (f"valor do extrato acima do CRM "
+                f"({format_money(tx.amount)} x {format_money(record.amount)})")
     if not amount_in_range(tx.amount, record.amount):
         percent = (record.amount - tx.amount) / record.amount * 100
-        return f"valor {percent:.2f}% abaixo do CRM, acima da tolerância de 1%"
+        return f"valor {format_percent(percent)} abaixo do CRM, acima da tolerância de 1%"
     return None
 
 

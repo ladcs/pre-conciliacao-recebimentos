@@ -155,7 +155,7 @@ def test_compatible():
     (tx(date=dt.date(2026, 10, 12)), rec(date=dt.date(2026, 9, 28)), "outro mês (09/2026)"),
     (tx(date=dt.date(2026, 10, 1)), rec(date=dt.date(2025, 10, 1)), "outro mês"),  # outro ano
     (tx("1000.01"), rec("1000.00"), "acima do CRM"),
-    (tx("2150.00"), rec("2250.00"), "4.44% abaixo"),
+    (tx("2150.00"), rec("2250.00"), "4,44% abaixo"),
     (tx(amount=None), rec(), "sem valor"),
 ])
 def test_incompatible_with_reason(transaction, record, reason):
@@ -219,3 +219,10 @@ def test_already_used_is_checked_first():
     record = rec(date=dt.date(2026, 9, 28))
     record.is_used = True
     assert "já usado" in check_compatibility(tx(), record)
+
+
+def test_format_money_and_percent():
+    from conciliacao.rules import format_money, format_percent
+    assert format_money(Decimal("29750")) == "29.750,00"
+    assert format_money(Decimal("1234567.891")) == "1.234.567,89"
+    assert format_percent(Decimal("0.83333")) == "0,83%"
