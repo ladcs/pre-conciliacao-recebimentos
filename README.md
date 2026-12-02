@@ -240,6 +240,32 @@ conciliação: um para um primeiro, somas só com o que sobrou.
 **Somas antes dos casamentos fracos:** um depósito de 3.000 sem nome não pode "roubar"
 um dos registros de 3.000 do split do Lucas só pelo valor.
 
+### Alertas
+
+Todos os alertas ficam em `alertas.csv`, com uma coluna de **gravidade**, para o
+financeiro filtrar:
+
+| Gravidade | Tipo | Exemplo nos dados |
+|---|---|---|
+| atenção | registro duplicado no CRM | F018 idêntico a F017 (Andes Travel) |
+| atenção | moeda divergente entre CRM e banco | F014 em EUR numa conta Itaú (BRL) |
+| atenção | crédito cujo único registro é REPASSE | Beatriz (F008) |
+| atenção | valor do extrato acima do CRM | — |
+| atenção | estorno (pareado, sem par, crédito estornado) | Gustavo, linhas 12 e 14 |
+| atenção | inconsistência no extrato (Type do Chase x sinal) | — |
+| atenção | linha ignorada ou data corrigida na leitura | — |
+| informativo | descarte de rotina (saldo, tarifa, REPASSE descartado) | saldos, tarifas, F008 |
+
+**Duplicidade = todas as colunas iguais, exceto o ID.** Critérios mais curtos geram
+falso positivo: F005 e F006 (Lucas) têm a mesma oportunidade, pagador, valor e data,
+mas são hotel e aéreo, itens diferentes do mesmo pedido. O que os diferencia é o
+"Nome do Financeiro". A detecção agrupa os registros por essa chave num dicionário,
+em O(n).
+
+**Moeda divergente** compara a moeda do registro com a moeda da conta do banco
+indicado nele (Itaú em BRL, Chase em USD), sem conversão de câmbio, como pede o
+enunciado. O alerta cita o crédito do mesmo pagador que ficou sem conciliação.
+
 ## O que faria diferente com mais tempo / em produção
 
 _(em construção)_

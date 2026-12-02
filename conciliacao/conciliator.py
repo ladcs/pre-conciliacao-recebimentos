@@ -105,7 +105,7 @@ class _CrmIndex:
         return [r for r in items[start:end] if is_compatible(tx, r)]
 
 
-class _WordIndex:
+class WordIndex:
     """Índice invertido: palavra do nome -> itens. Acha quem pode bater pelo nome
     sem comparar com todos (name_matches exige ao menos uma palavra inteira em comum).
     """
@@ -243,7 +243,7 @@ def _best_pair(
 
 
 def _split_pass(
-    pending: list[BankTransaction], crm_names: _WordIndex, results: dict[int, Result],
+    pending: list[BankTransaction], crm_names: WordIndex, results: dict[int, Result],
 ) -> list[BankTransaction]:
     """Split: um crédito = soma de dois registros livres do MESMO cliente.
 
@@ -291,7 +291,7 @@ def _installment_pass(
 
     Faixa: registro x 0,99 <= soma dos créditos <= registro.
     """
-    credit_names = _WordIndex(pending, lambda c: c.description)
+    credit_names = WordIndex(pending, lambda c: c.description)
     for record in records:
         if record.is_used:
             continue
@@ -324,7 +324,7 @@ def _installment_pass(
 
 
 def _explain_no_match(
-    tx: BankTransaction, names: _WordIndex, by_amount: dict[Decimal, list[CrmRecord]],
+    tx: BankTransaction, names: WordIndex, by_amount: dict[Decimal, list[CrmRecord]],
     excluded: set[int],
 ) -> str:
     """Motivo do "Não": acha o registro mais parecido e diz por que ele não serve.
@@ -365,7 +365,7 @@ def conciliate(
     excluded = list(excluded)
     results: dict[int, Result] = {}
     index = _CrmIndex(records)
-    crm_names = _WordIndex(records, lambda r: r.payer)
+    crm_names = WordIndex(records, lambda r: r.payer)
 
     pending = list(credits)
     pending = _single_pass(pending, index, results, min_strength=2)  # oportunidade
@@ -374,7 +374,7 @@ def conciliate(
     pending = _installment_pass(pending, records, results)
     pending = _single_pass(pending, index, results, min_strength=0)  # sem evidência
 
-    all_names = _WordIndex([*records, *excluded], lambda r: r.payer)
+    all_names = WordIndex([*records, *excluded], lambda r: r.payer)
     by_amount: dict[Decimal, list[CrmRecord]] = defaultdict(list)
     for record in [*records, *excluded]:
         by_amount[record.amount].append(record)

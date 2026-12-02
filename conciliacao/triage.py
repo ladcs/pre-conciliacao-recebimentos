@@ -11,6 +11,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal
+from enum import StrEnum
 
 from conciliacao.models import Bank, BankTransaction, CrmRecord
 from conciliacao.rules import (
@@ -22,11 +23,25 @@ from conciliacao.rules import (
 )
 
 
+class DiscardKind(StrEnum):
+    """Por que o item saiu. Usado pelos alertas para decidir a gravidade."""
+
+    BALANCE = "linha de saldo"
+    FEE = "débito/tarifa"
+    ZERO = "valor zero"
+    TYPE_MISMATCH = "inconsistência de Type"
+    REVERSAL = "estorno"
+    REVERSED_CREDIT = "crédito estornado"
+    ORPHAN_REVERSAL = "estorno sem crédito"
+    REPASSE = "REPASSE"
+
+
 @dataclass(slots=True, frozen=True)
 class Discarded:
     """Item que ficou fora da conciliação, com o motivo (vai para os alertas)."""
 
     item: BankTransaction | CrmRecord
+    kind: DiscardKind
     reason: str
 
 
@@ -88,13 +103,13 @@ def triage_transactions(transactions: Iterable[BankTransaction]) -> BankTriage:
 
     for tx in transactions:
         if tx.amount is None:
-            result.discarded.append(Discarded(tx, "linha de saldo (sem valor)"))
+            result.discarded.append(Discarded(tx, DiscardKind.BALANCE, "linha de saldo (sem valor)"))
             continue
         if mismatch := _type_mismatch(tx):
-            result.discarded.append(Discarded(tx, mismatch))
+            result.discarded.append(Discarded(tx, DiscardKind.TYPE_MISMATCH, mismatch))
             continue
         if tx.amount == 0:
-            result.discarded.append(Discarded(tx, "lançamento com valor zero"))
+            result.discarded.append(Discarded(tx, DiscardKind.ZERO, "lançamento com valor zero"))
             continue
 
         if tx.amount > 0:
@@ -104,20 +119,21 @@ def triage_transactions(transactions: Iterable[BankTransaction]) -> BankTriage:
 
         # Valor negativo: estorno anula um crédito; tarifa/débito só sai.
         if not is_reversal(tx):
-            result.discarded.append(Discarded(tx, "débito/tarifa (valor negativo)"))
+            result.discarded.append(Discarded(tx, DiscardKind.FEE, "débito/tarifa (valor negativo)"))
             continue
 
         candidates = open_credits[(tx.source, -tx.amount)]
         credit = _find_reversed_credit(tx, candidates)
         if credit is None:
             result.discarded.append(
-                Discarded(tx, "estorno sem crédito correspondente antes dele no extrato")
+                Discarded(tx, DiscardKind.ORPHAN_REVERSAL,
+                          "estorno sem crédito correspondente antes dele no extrato")
             )
             continue
         candidates.remove(credit)  # não pode ser anulado duas vezes
         cancelled[id(credit)] = tx
         result.discarded.append(
-            Discarded(tx, f"estorno; anula o crédito da linha {credit.line} "
+            Discarded(tx, DiscardKind.REVERSAL, f"estorno; anula o crédito da linha {credit.line} "
                           f"({credit.date:%d/%m/%Y})")
         )
 
@@ -127,7 +143,7 @@ def triage_transactions(transactions: Iterable[BankTransaction]) -> BankTriage:
             result.credits.append(credit)
         else:
             result.discarded.append(
-                Discarded(credit, f"crédito anulado pelo estorno da linha {reversal.line} "
+                Discarded(credit, DiscardKind.REVERSED_CREDIT, f"crédito anulado pelo estorno da linha {reversal.line} "
                                   f"({reversal.date:%d/%m/%Y})")
             )
     return result
@@ -142,7 +158,7 @@ def triage_crm(records: Iterable[CrmRecord]) -> CrmTriage:
     for record in records:
         if is_repasse(record):
             result.discarded.append(
-                Discarded(record, "REPASSE no nome do financeiro: não é recebimento de cliente")
+                Discarded(record, DiscardKind.REPASSE, "REPASSE no nome do financeiro: não é recebimento de cliente")
             )
         else:
             result.records.append(record)

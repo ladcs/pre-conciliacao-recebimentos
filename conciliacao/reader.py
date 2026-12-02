@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import TypeVar
 
 from conciliacao.models import Bank, BankTransaction, CrmRecord
+from conciliacao.rules import ACCOUNT_CURRENCY
 
 T = TypeVar("T")
 
@@ -377,7 +378,7 @@ def read_itau(
             date=read_date(_field(row, "Data")),
             description=_field(row, "Lançamento"),
             amount=parse_amount_br(_field(row, "Valor (R$)")),  # vazio = linha de saldo
-            currency="BRL",
+            currency=ACCOUNT_CURRENCY[Bank.ITAU],
             bank_type=None,
         )
 
@@ -399,7 +400,7 @@ def read_chase(
             date=read_date(_field(row, "Posting Date")),
             description=_field(row, "Description"),
             amount=parse_amount_us(_field(row, "Amount")),
-            currency="USD",
+            currency=ACCOUNT_CURRENCY[Bank.CHASE],
             bank_type=_field(row, "Type").upper(),
         )
 

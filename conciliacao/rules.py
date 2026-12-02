@@ -21,7 +21,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import TypeVar
 
-from conciliacao.models import BankTransaction, CrmRecord
+from conciliacao.models import Bank, BankTransaction, CrmRecord
 
 T = TypeVar("T")
 
@@ -164,6 +164,9 @@ def parse_payment_type(text: str) -> PaymentType | None:
 
 
 # ----------------------------------------------------------- compatibilidade
+
+# Moeda de cada conta. Os extratos não têm coluna de moeda: ela vem da conta.
+ACCOUNT_CURRENCY = {Bank.ITAU: "BRL", Bank.CHASE: "USD"}
 
 # Tarifa bancária só REDUZ o valor recebido: o extrato pode vir até 1% abaixo
 # do CRM, nunca acima.  CRM x 0,99 <= extrato <= CRM.
