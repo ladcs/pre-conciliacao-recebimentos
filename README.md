@@ -88,6 +88,74 @@ em fluxo e o total de linhas só é conhecido ali.
 Efeito colateral conhecido: em arquivos muito pequenos, uma única inversão já passa
 de 10% (ex.: 1 em 5 linhas = 20%).
 
+### Compatibilidade entre crédito e registro do CRM
+
+Um registro é compatível com um crédito quando tem a mesma moeda, o mesmo mês e ano
+e o valor dentro da tolerância.
+
+- **Tolerância de 1% só para baixo, com base no valor do CRM:**
+  `CRM × 0,99 ≤ extrato ≤ CRM`. A tolerância existe por causa de tarifas bancárias,
+  e tarifa só reduz o valor recebido. Um extrato acima do CRM, mesmo por centavos,
+  é incompatível e gera alerta (pode ser juros, IOF ou erro de digitação no CRM).
+  O limite é inclusivo: exatamente 1% abaixo é aceito.
+- **Mês e ano, não a data exata**, como define o enunciado. A data exata quebraria
+  casos reais: o novo crédito do Gustavo (23/10) contra o registro de 21/10 e a
+  segunda parcela da Fernanda (22/10) contra o registro de 15/10. A data completa é
+  usada no desempate.
+- Para volume grande, o CRM fica ordenado por valor dentro de cada partição
+  `(moeda, ano, mês)`, e a faixa compatível `[extrato, extrato ÷ 0,99]` é encontrada
+  por busca binária.
+
+### Evidências e desempate
+
+O que liga um crédito a um registro é tirado da **descrição da própria linha** do
+extrato:
+
+- **Oportunidade:** número do negócio no CRM (`OP-10245`) citado na descrição como
+  `OP10245`, `OP-10245`, `REF 10252` ou `REF OP10301`. Só conta com prefixo OP/REF,
+  porque números soltos como `TED 341` (código do banco) e `AG 0912` (agência) não
+  são oportunidade. A maioria das linhas não cita oportunidade; a ausência não pesa
+  contra, só deixa de ajudar.
+- **Nome do pagador:** as palavras do pagador no CRM são procuradas na descrição,
+  inteiras ou como inicial solta (`C` para Costa). Bate com pelo menos 2 palavras
+  inteiras, ou 1 inteira e as demais como iniciais (`SILVA J P` = João Pedro Silva).
+  Ignora acentos, palavras de ligação e sufixos de empresa (LTDA, LLC). Assim
+  `BEATRIZ ROCHA` não bate com Gustavo Rocha Pereira (só um sobrenome em comum).
+  Limitação: a regra olha a descrição inteira; um pagador cujo nome coincida com
+  outro trecho (ex.: banco intermediário "VIA BANK OF AMERICA") bateria.
+- **Tipo de pagamento:** PIX, TED, depósito ou wire, tirado da descrição do extrato e
+  da coluna do CRM. No Chase, a coluna `Type` indica só CREDIT/DEBIT, então o tipo
+  também vem da descrição. Tipo desconhecido não é erro, só não ajuda.
+
+Evidência **forte** (necessária para "Sim") é oportunidade ou nome, como pede o
+enunciado.
+
+### Desempate
+
+Para cada crédito, os candidatos passam por filtros em sequência:
+
+1. registros ainda não usados (`is_used = False`);
+2. compatíveis (moeda, mês/ano, faixa de 1% para baixo);
+3. oportunidade citada igual à do registro;
+4. nome do pagador;
+5. tipo de pagamento;
+6. valor mais próximo;
+7. data mais próxima (distância em dias, em qualquer sentido: nos dados, o banco às
+   vezes credita dias depois da data do CRM).
+
+Se um filtro esvaziaria a lista, ele é ignorado e o próximo decide: a falta de
+oportunidade ou de nome não elimina candidatos, só deixa de ajudar. Se sobrar um
+registro, ele é marcado como usado. Se sobrar mais de um (ex.: depósito em dinheiro
+de 3.500,00 com dois registros de mesmo valor e data, sem nome), o crédito fica como
+Parcial por empate e nenhum registro é marcado.
+
+**Ordem de processamento dos créditos:** marcar o registro como usado assim que ele é
+escolhido é uma estratégia gulosa: um crédito sem nome poderia "tomar" o registro de
+um crédito posterior que cita o nome. Para evitar isso, os créditos são processados
+em passadas por força da evidência: primeiro os que casam por oportunidade, depois
+por nome, por fim os demais. Uma atribuição ótima global (algoritmo húngaro, O(n³))
+resolveria o caso geral, mas seria desproporcional aqui.
+
 ## O que faria diferente com mais tempo / em produção
 
 _(em construção)_
