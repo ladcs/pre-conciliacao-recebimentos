@@ -88,6 +88,44 @@ em fluxo e o total de linhas só é conhecido ali.
 Efeito colateral conhecido: em arquivos muito pequenos, uma única inversão já passa
 de 10% (ex.: 1 em 5 linhas = 20%).
 
+### Triagem: o que entra e o que sai da conciliação
+
+Antes do casamento, cada linha é separada. Nada é apagado: o que sai fica registrado
+com o motivo e alimenta os alertas.
+
+| Linha | Destino | Motivo registrado |
+|---|---|---|
+| Sem valor (`SALDO ANTERIOR`, `SALDO DO DIA`) | sai | linha de saldo |
+| Valor negativo (tarifa, débito) | sai | débito/tarifa |
+| Valor negativo **com palavra de estorno** | sai e anula um crédito | estorno; anula o crédito da linha N |
+| Crédito anulado por estorno | sai (vai para os alertas) | crédito anulado pelo estorno da linha N |
+| Chase com `Type` contrário ao sinal do valor | sai | inconsistência |
+| Registro do CRM com a palavra REPASSE no nome do financeiro | sai | não é recebimento de cliente |
+
+**Estorno: interpretação além do enunciado.** A regra 1 diz apenas que estornos não
+devem ser conciliados; não fala do crédito que o estorno anula. Se só a linha do
+estorno saísse, no caso do Gustavo os dois créditos de 9.100 disputariam o mesmo
+registro do CRM: o crédito devolvido ficaria como "Sim" e o novo como "Não" (registro
+já usado), mandando o financeiro procurar um registro que não falta. Por isso o
+estorno é pareado com o crédito que ele devolve, e **os dois saem** da conciliação
+(ficam nos alertas). O resultado reflete o dinheiro que de fato ficou na conta.
+
+Nem todo valor negativo é estorno: tarifas também são negativas e não
+podem anular um PIX de mesmo valor. Só é estorno o negativo cuja descrição contém
+uma das palavras da lista `REVERSAL_WORDS` (ESTORNO, DEVOLUCAO, REVERSAL, RETURN,
+RETURNED). O crédito anulado é procurado no mesmo extrato, com o mesmo valor exato
+(estorno devolve o valor inteiro, sem tolerância) e **antes do estorno na ordem do
+extrato**. Entre esses, os filtros são: nome citado no estorno, tipo de pagamento e,
+por fim, o mais recente.
+
+A ordem das linhas importa no caso do Gustavo: o crédito de 21/10 é estornado em
+23/10, e no mesmo dia 23/10, depois do estorno, entra um novo crédito igual. Pela
+data mais próxima, o estorno anularia o crédito novo; pela ordem do extrato, anula
+corretamente o de 21/10, e o novo segue para a conciliação.
+
+O crédito anulado não aparece no `conciliacao.csv` como "Não" (o registro existe no
+CRM, só foi pago de novo); ele aparece nos alertas, junto com o estorno.
+
 ### Compatibilidade entre crédito e registro do CRM
 
 Um registro é compatível com um crédito quando tem a mesma moeda, o mesmo mês e ano

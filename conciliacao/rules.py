@@ -15,11 +15,15 @@ A ordem de desempate (filtros em sequência) fica no conciliator.py.
 import re
 import unicodedata
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
+from typing import TypeVar
 
 from conciliacao.models import BankTransaction, CrmRecord
+
+T = TypeVar("T")
 
 # ------------------------------------------------------------ normalização
 
@@ -224,3 +228,54 @@ def evidence(tx: BankTransaction, record: CrmRecord) -> Evidence:
         amount_diff=abs(record.amount - (tx.amount or Decimal(0))),
         date_diff=abs((tx.date - record.date).days),
     )
+
+
+# ------------------------------------------------------------------ triagem
+
+# Palavras que indicam estorno na descrição (já normalizadas: sem acento, maiúsculas).
+# Se alguma aparecer, o lançamento negativo é tratado como estorno e anula um crédito.
+# Tarifas e débitos comuns também são negativos, mas NÃO anulam crédito nenhum.
+REVERSAL_WORDS = ["ESTORNO", "DEVOLUCAO", "REVERSAL", "RETURN", "RETURNED"]
+
+
+def is_reversal(tx: BankTransaction) -> bool:
+    """Lançamento negativo com palavra de estorno na descrição."""
+    if tx.amount is None or tx.amount >= 0:
+        return False
+    words = set(tokens(tx.description))
+    return any(word in words for word in REVERSAL_WORDS)
+
+
+def reversal_name_matches(reversal: BankTransaction, credit: BankTransaction) -> bool:
+    """O nome citado no estorno aparece na descrição do crédito?
+
+    'ESTORNO TED GUSTAVO R PEREIRA' x 'TED GUSTAVO R PEREIRA OP-10288' -> True
+    Tira do estorno as palavras de estorno e de tipo de pagamento (não são nome)
+    e reaproveita a mesma regra de nome por palavras.
+    """
+    ignored = set(REVERSAL_WORDS) | set(_PAYMENT_WORDS)
+    name = " ".join(w for w in tokens(reversal.description) if w not in ignored)
+    return name_matches(name, credit.description)
+
+
+def same_payment_type(a: str, b: str) -> bool:
+    type_a = parse_payment_type(a)
+    return type_a is not None and type_a == parse_payment_type(b)
+
+
+def is_repasse(record: CrmRecord) -> bool:
+    """Regra 7: 'REPASSE' no nome do financeiro -> não é recebimento de cliente."""
+    return "REPASSE" in tokens(record.finance_name)
+
+
+# ------------------------------------------------------------------- filtros
+
+
+def narrow(candidates: list[T], keep: Callable[[T], bool]) -> list[T]:
+    """Aplica o filtro; se ele esvaziar a lista, ignora o filtro.
+
+    É a regra "se retornar vazio, pega o próximo critério": a falta de uma
+    evidência (ex.: nome) não elimina candidatos, só deixa de ajudar.
+    """
+    kept = [c for c in candidates if keep(c)]
+    return kept or candidates
